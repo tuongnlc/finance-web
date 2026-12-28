@@ -48,8 +48,6 @@ ENV/
 # Packaging / build
 *.egg-info/
 .eggs/
-dist/
-build/
 wheels/
 pip-wheel-metadata/
 MANIFEST
