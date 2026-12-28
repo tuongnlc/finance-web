@@ -1,0 +1,8 @@
+# Pin theo môi trường local (backend/.venv).
+# Chỉ cần liệt kê package dùng trực tiếp — pip tự cài các phụ thuộc kéo theo
+# (pydantic, anyio, opentelemetry-api, ...).
+# Khi deploy, pip cài các bản này và GHI ĐÈ thư viện pre-installed của Databricks Apps.
+
+fastapi==0.169.1
+starlette==1.11.2
+uvicorn==0.58.0
