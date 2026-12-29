@@ -12,7 +12,6 @@ from .domain import NewspaperSummary
 from .repository import NewspaperSummaryRepository
 
 # Field được phép lọc qua list_by_field, phân theo kiểu giá trị.
-_DATE_FIELDS = frozenset({"publish_date"})
 _TEXT_FIELDS = frozenset({"stock_analysis_type"})
 _ARRAY_FIELDS = frozenset({"stocks_mention"})
 
@@ -37,18 +36,25 @@ class NewspaperSummaryService:
         """Lọc newspaper summary theo một field.
 
         ``values`` là chuỗi thô từ query; service chuyển kiểu tùy ``field``:
-        date (``publish_date``), text (``stock_analysis_type``), hoặc list
-        (``stocks_mention`` -- khớp khi chứa bất kỳ giá trị nào).
+        text (``stock_analysis_type``) hoặc list (``stocks_mention`` -- khớp khi
+        chứa bất kỳ giá trị nào).
 
         Raises:
-            ValueError: field không hỗ trợ, thiếu giá trị, hoặc giá trị sai định dạng.
+            ValueError: field không hỗ trợ hoặc thiếu giá trị.
         """
         if not values:
             raise ValueError("Thiếu giá trị 'value'.")
-        if field in _DATE_FIELDS:
-            return await self._repository.list_by_field(field, date.fromisoformat(values[0]))
         if field in _ARRAY_FIELDS:
             return await self._repository.list_by_field(field, values)
         if field in _TEXT_FIELDS:
             return await self._repository.list_by_field(field, values[0])
         raise ValueError(f"Field không được hỗ trợ: {field!r}")
+
+    async def list_by_date_range(
+        self,
+        date_from: date | None,
+        date_to: date | None,
+        limit: int,
+    ) -> list[NewspaperSummary]:
+        """Trả về bản ghi trong khoảng ``publish_date`` (một phía có thể bỏ trống)."""
+        return await self._repository.list_by_date_range(date_from, date_to, limit)

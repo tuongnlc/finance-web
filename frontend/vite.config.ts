@@ -12,6 +12,13 @@ export default defineConfig({
     hmr: {
       host: '192.168.1.20',
     },
+    // Forward /api sang FastAPI khi chạy dev, để frontend gọi đường dẫn tương đối.
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     // Build directly into the directory FastAPI serves static files from.
