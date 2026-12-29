@@ -16,8 +16,8 @@ from .domain import NewspaperSummary
 from .models import NewspaperTopicTagging
 
 # Các field cho phép lọc trong list_by_field -> cột ORM tương ứng.
+# ``publish_date`` không nằm ở đây; lọc theo ngày dùng list_by_date_range.
 _FILTERABLE_COLUMNS = {
-    "publish_date": NewspaperTopicTagging.publish_date,
     "stock_analysis_type": NewspaperTopicTagging.stock_analysis_type,
     "stocks_mention": NewspaperTopicTagging.stocks_mention,
 }
@@ -70,6 +70,25 @@ class NewspaperSummaryRepository:
             .where(condition)
             .order_by(NewspaperTopicTagging.publish_date.desc())
         )
+        result = await self._session.execute(stmt)
+        return [_to_domain(row) for row in result.all()]
+
+    async def list_by_date_range(
+        self,
+        date_from: date | None,
+        date_to: date | None,
+        limit: int,
+    ) -> list[NewspaperSummary]:
+        """Lấy bản ghi theo khoảng ``publish_date`` (một phía có thể bỏ trống).
+
+        Sắp xếp mới nhất trước và giới hạn ``limit`` bản ghi.
+        """
+        stmt = select(*_LIST_COLUMNS)
+        if date_from is not None:
+            stmt = stmt.where(NewspaperTopicTagging.publish_date >= date_from)
+        if date_to is not None:
+            stmt = stmt.where(NewspaperTopicTagging.publish_date <= date_to)
+        stmt = stmt.order_by(NewspaperTopicTagging.publish_date.desc()).limit(limit)
         result = await self._session.execute(stmt)
         return [_to_domain(row) for row in result.all()]
 

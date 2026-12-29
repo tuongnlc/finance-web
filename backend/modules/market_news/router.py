@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from .dependencies import get_newspaper_summary_service
@@ -30,7 +32,7 @@ async def list_newspaper_summaries_by_url(
     summary="Liệt kê newspaper summary theo một field",
 )
 async def list_newspaper_summaries_by_field(
-    field: str = Query(..., description="publish_date | stock_analysis_type | stocks_mention"),
+    field: str = Query(..., description="stock_analysis_type | stocks_mention"),
     value: list[str] = Query(..., description="Giá trị lọc; lặp lại nhiều lần khi field là list"),
     service: NewspaperSummaryService = Depends(get_newspaper_summary_service),
 ):
@@ -39,6 +41,21 @@ async def list_newspaper_summaries_by_field(
         return await service.list_by_field(field, value)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@router.get(
+    "/newspaper-summaries/by-date-range",
+    response_model=list[NewspaperSummaryResponse],
+    summary="Liệt kê newspaper summary theo khoảng publish_date",
+)
+async def list_newspaper_summaries_by_date_range(
+    date_from: date | None = Query(None, description="publish_date >= date_from (YYYY-MM-DD)"),
+    date_to: date | None = Query(None, description="publish_date <= date_to (YYYY-MM-DD)"),
+    limit: int = Query(50, ge=1, le=200, description="Số bản ghi tối đa, mới nhất trước"),
+    service: NewspaperSummaryService = Depends(get_newspaper_summary_service),
+):
+    """Lọc theo khoảng ``publish_date`` (một phía có thể bỏ trống), mới nhất trước."""
+    return await service.list_by_date_range(date_from, date_to, limit)
 
 
 @router.delete(
