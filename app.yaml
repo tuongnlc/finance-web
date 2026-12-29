@@ -5,7 +5,7 @@ env:
   - name: PGHOST
     value: ep-ancient-pine-d8w8ldyd-pooler.database.us-east-2.cloud.databricks.com
   - name: PGUSER
-    value: e22af5bd-c6ea-49a8-8115-25035ab9858c
+    value: af216136-2ad0-444b-b65a-25b655b47ddc
   - name: PGDATABASE
     value: databricks_postgres
   - name: PGPORT
