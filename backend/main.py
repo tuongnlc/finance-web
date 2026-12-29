@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from security import SecurityMiddleware
+from modules.market_news.router import router as market_news_router
 
 # --- Logging Setup ---
 logging.basicConfig(
@@ -27,27 +28,9 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Simple FastAPI + React App")
 app.add_middleware(SecurityMiddleware)
 
-# --- API Routes ---
-@app.get("/api/hello")
-async def hello():
-    logger.info("Accessed /api/hello")
-    return {"message": "Hello from FastAPI!"}
 
-@app.get("/api/health")
-async def health_check():
-    logger.info("Health check at /api/health")
-    return {"status": "healthy"}
-
-@app.get("/api/data")
-async def get_data():
-    logger.info("Data requested at /api/data")
-    data = [{"x": x, "y": 2 ** x} for x in range(30)]
-    return {
-        "data": data,
-        "title": "Hello world!",
-        "x_title": "Apps",
-        "y_title": "Fun with data"
-    }
+# --- Feature modules (routers) ---
+app.include_router(market_news_router)
 
 # --- Static Files Setup ---
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
