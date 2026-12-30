@@ -18,6 +18,7 @@ from security import SecurityMiddleware
 from modules.ai_chatbot.router.conversation import (
     router as ai_chatbot_conversation_router,
 )
+from modules.ai_chatbot.router.message import router as ai_chatbot_message_router
 from modules.ai_chatbot.router.session import router as ai_chatbot_router
 from modules.market_news.router import router as market_news_router
 
@@ -37,6 +38,7 @@ app.add_middleware(SecurityMiddleware)
 app.include_router(market_news_router)
 app.include_router(ai_chatbot_router)
 app.include_router(ai_chatbot_conversation_router)
+app.include_router(ai_chatbot_message_router)
 
 # --- Static Files Setup ---
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
