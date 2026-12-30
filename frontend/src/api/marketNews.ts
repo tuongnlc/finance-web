@@ -10,20 +10,34 @@ function toIsoDate(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
-// Lấy `limit` tin mới nhất trong `days` ngày gần nhất (1 request).
-export async function fetchLatestNewspaperSummaries(
-  days = 7,
-  limit = 50,
-): Promise<NewspaperSummary[]> {
-  const dateTo = new Date()
-  const dateFrom = new Date()
-  dateFrom.setDate(dateFrom.getDate() - (days - 3))
+// Khoảng ngày mặc định: 3 ngày gần nhất (hôm nay và 2 ngày trước, theo giờ máy).
+export function defaultDateRange(): { dateFrom: string; dateTo: string } {
+  const today = new Date()
+  const from = new Date()
+  from.setDate(today.getDate() - 2)
+  return { dateFrom: toIsoDate(from), dateTo: toIsoDate(today) }
+}
 
-  const params = new URLSearchParams({
-    date_from: toIsoDate(dateFrom),
-    date_to: toIsoDate(dateTo),
-    limit: String(limit),
-  })
+type FetchNewspaperSummariesParams = {
+  dateFrom?: string
+  dateTo?: string
+  limit?: number
+}
+
+// Lấy `limit` tin trong khoảng ngày (1 request).
+// Bỏ trống `dateFrom`/`dateTo` -> mặc định 3 ngày gần nhất; truyền '' để bỏ hẳn một phía.
+export async function fetchLatestNewspaperSummaries({
+  dateFrom,
+  dateTo,
+  limit = 50,
+}: FetchNewspaperSummariesParams = {}): Promise<NewspaperSummary[]> {
+  const defaults = defaultDateRange()
+  const from = dateFrom ?? defaults.dateFrom
+  const to = dateTo ?? defaults.dateTo
+
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (from) params.set('date_from', from)
+  if (to) params.set('date_to', to)
 
   const res = await fetch(`${API_BASE}/newspaper-summaries/by-date-range?${params.toString()}`)
   if (!res.ok) {
