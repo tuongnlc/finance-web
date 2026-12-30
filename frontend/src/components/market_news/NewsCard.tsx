@@ -17,22 +17,22 @@ function NewsCard({ article, onDelete, isDeleting = false }: NewsCardProps) {
         {article.newspaper_title}
       </h2>
       {article.publish_date && (
-        <p className="mt-1 text-s text-violet-600 dark:text-violet-400">
+        <p className="mt-1 text-sm text-violet-600 dark:text-violet-400">
           Ngày: {article.publish_date}
         </p>
       )}
       {article.stocks_mention && article.stocks_mention.length > 0 && (
-        <p className="mt-1 text-s text-violet-600 dark:text-violet-400">
+        <p className="mt-1 text-sm text-violet-600 dark:text-violet-400">
           Cổ phiếu: {article.stocks_mention.join(', ')}
         </p>
       )}
       {article.funds_mention && article.funds_mention.length > 0 && (
-        <p className="mt-1 text-s text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Quỹ: {article.funds_mention.join(', ')}
         </p>
       )}
       {article.stock_analysis_type && (
-        <p className="mt-1 text-s text-violet-600 dark:text-violet-400">
+        <p className="mt-1 text-sm text-violet-600 dark:text-violet-400">
           Loại phân tích: {article.stock_analysis_type}
         </p>
       )}
