@@ -10,11 +10,19 @@ if _diag_dir not in _diag_sys.path:
 
 import os
 import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from security import SecurityMiddleware
+from shared.infrastructure.lakebase.engine import (
+    dispose_engine,
+    start_token_refresh,
+    stop_token_refresh,
+    warm_up,
+)
 from modules.ai_chatbot.router.conversation import (
     router as ai_chatbot_conversation_router,
 )
@@ -29,8 +37,25 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Warm-up kết nối/token một lần lúc boot để request đầu của user không chờ.
+
+    Token Lakebase được lấy ngay khi start và tự làm mới ở thread nền, không phụ
+    thuộc vào việc user gửi tin nhắn.
+    """
+    await warm_up()
+    start_token_refresh()
+    try:
+        yield
+    finally:
+        stop_token_refresh()
+        await dispose_engine()
+
+
 # Swagger UI (/docs) and ReDoc (/redoc) are enabled; the CSP allows their CDN + inline scripts
-app = FastAPI(title="Simple FastAPI + React App")
+app = FastAPI(title="Simple FastAPI + React App", lifespan=lifespan)
 app.add_middleware(SecurityMiddleware)
 
 
