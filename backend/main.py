@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from security import SecurityMiddleware
+from modules.ai_chatbot.router.session import router as ai_chatbot_router
 from modules.market_news.router import router as market_news_router
 
 # --- Logging Setup ---
@@ -31,6 +32,7 @@ app.add_middleware(SecurityMiddleware)
 
 # --- Feature modules (routers) ---
 app.include_router(market_news_router)
+app.include_router(ai_chatbot_router)
 
 # --- Static Files Setup ---
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
