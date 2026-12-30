@@ -8,7 +8,7 @@ function MarketNewsPage() {
 
   useEffect(() => {
     fetchLatestNewspaperSummaries().then(setArticles)
-  }, [])
+  }, []) // Only fetch once when user first visits the page
 
   return (
     <section className="p-6">
