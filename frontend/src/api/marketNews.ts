@@ -17,7 +17,7 @@ export async function fetchLatestNewspaperSummaries(
 ): Promise<NewspaperSummary[]> {
   const dateTo = new Date()
   const dateFrom = new Date()
-  dateFrom.setDate(dateFrom.getDate() - (days - 1))
+  dateFrom.setDate(dateFrom.getDate() - (days - 3))
 
   const params = new URLSearchParams({
     date_from: toIsoDate(dateFrom),
@@ -30,4 +30,15 @@ export async function fetchLatestNewspaperSummaries(
     throw new Error(`Gọi API newspaper-summaries thất bại (${res.status})`)
   }
   return (await res.json()) as NewspaperSummary[]
+}
+
+// Xoá các bản ghi có `newspaper_url` khớp `url` (backend trả 204, không có body).
+export async function deleteNewspaperSummaryByUrl(url: string): Promise<void> {
+  const params = new URLSearchParams({ url }) // return correct format query string
+  const res = await fetch(`${API_BASE}/newspaper-summaries?${params.toString()}`, {
+    method: 'DELETE',
+  })
+  if (!res.ok) {
+    throw new Error(`Xoá newspaper-summaries thất bại (${res.status})`)
+  }
 }
