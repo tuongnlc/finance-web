@@ -10,8 +10,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.infrastructure.lakebase.session import get_session
 
+from .repository.conversation import ConversationRepository
 from .repository.session import SessionRepository
+from .service.conversation import ConversationService
 from .service.session import SessionService
+
+
+def get_conversation_repository(
+    session: AsyncSession = Depends(get_session),
+) -> ConversationRepository:
+    return ConversationRepository(session)
+
+
+def get_conversation_service(
+    repository: ConversationRepository = Depends(get_conversation_repository),
+) -> ConversationService:
+    return ConversationService(repository)
 
 
 def get_session_repository(
