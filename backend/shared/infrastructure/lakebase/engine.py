@@ -102,7 +102,10 @@ def _build_engine() -> AsyncEngine:
         # Pool phía app để nhỏ vì PgBouncer (nếu bật) đã pool ở phía server.
         pool_size=int(os.environ.get("LAKEBASE_POOL_SIZE", "5")),
         max_overflow=int(os.environ.get("LAKEBASE_MAX_OVERFLOW", "5")),
-        pool_pre_ping=True,  # phát hiện kết nối đã chết (idle 24h / tối đa 3 ngày)
+        # Tắt pre_ping: mỗi lần lấy connection nó thêm 1 round trip tới DB
+        # (Lakebase ở xa, RTT ~270ms) cho mọi request. Đã có pool_recycle tái
+        # tạo kết nối định kỳ nên rủi ro gặp connection chết là rất thấp.
+        pool_pre_ping=False,
         pool_recycle=1800,  # tái tạo kết nối trước ngưỡng timeout của Lakebase
         connect_args={
             "connect_timeout": 10,

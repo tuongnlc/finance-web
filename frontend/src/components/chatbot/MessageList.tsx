@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import MessageBubble from './MessageBubble'
-import type { ChatMessage } from '../../types/chatbot/messages'
+import type { ChatMessage } from '../../types/chatbot/ui_messages'
 
 type MessageListProps = {
   messages: ChatMessage[]
