@@ -50,10 +50,13 @@ def _event_stream(question: str) -> Iterator[str]:
                     {"type": "status", "step": node_name, "message": message}
                 )
         yield _to_ndjson({"type": "final", "answer": state.get("answer") or ""})
-    except Exception:
+    except Exception as exc:
+        # Log full traceback để thấy nguyên nhân thật trong log server.
         logger.exception("Chat stream thất bại cho câu hỏi: %r", question)
+        # Trả thẳng lỗi thật cho client thay vì thông báo chung chung, để không
+        # che mất nguyên nhân (vd MLflow MissingSchema, PERMISSION_DENIED...).
         yield _to_ndjson(
-            {"type": "error", "message": "Không gọi được LLM, vui lòng thử lại."}
+            {"type": "error", "message": f"{type(exc).__name__}: {exc}"}
         )
 
 
