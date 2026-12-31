@@ -9,13 +9,13 @@ function ChatbotPage() {
   const [input, setInput] = useState('') //
   const [sessionId, setSessionId] = useState<string | null>(null) // phiên chat đã tạo ở backend
   const [conversationId, setConversationId] = useState<string | null>(null) // conversation gắn với phiên chat
-  const [sending, setSending] = useState(false) // đang gọi API (chặn gửi trùng)
+  const [status, setStatus] = useState<string | null>(null) // text bước agent đang chạy (null = rảnh)
   const [error, setError] = useState<string | null>(null)
   const isEmpty = messages.length === 0
 
   async function handleSend() {
     const text = input.trim()
-    if (!text || sending) return
+    if (!text || status !== null) return
 
     // Optimistic: hiện tin nhắn của user ngay, không chờ API.
     setMessages((prev) => [
@@ -23,7 +23,7 @@ function ChatbotPage() {
       { id: crypto.randomUUID(), role: 'user', content: text },
     ])
     setInput('') // reset input sau khi gửi
-    setSending(true)
+    setStatus('Đang trả lời...')
     setError(null)
 
     // Tin đầu tiên: tạo conversation rồi session qua backend (chỉ một lần/phiên).
@@ -40,7 +40,7 @@ function ChatbotPage() {
         setSessionId(session.id)
       } catch {
         setError('Không tạo được phiên chat, vui lòng thử lại.')
-        setSending(false)
+        setStatus(null)
         return
       }
     }
@@ -59,21 +59,32 @@ function ChatbotPage() {
       setError('Không lưu được tin nhắn, vui lòng thử lại.'),
     )
 
-    // Gọi LLM và show kết quả (str(json)) ra UI.
+    // Gọi LLM: nhận stream tiến trình từng bước, cập nhật `status`; khi có event
+    // "final" thì append câu trả lời vào khung chat.
+    let answer = ''
     try {
-      const reply = await sendChat({ question: text })
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          role: 'bot',
-          content: JSON.stringify(reply, null, 2),
+      await sendChat({
+        question: text,
+        onEvent: (event) => {
+          if (event.type === 'status') {
+            setStatus(event.message)
+          } else if (event.type === 'final') {
+            answer = event.answer
+          } else {
+            setError(event.message)
+          }
         },
-      ])
+      })
+      if (answer !== '') {
+        setMessages((prev) => [
+          ...prev,
+          { id: crypto.randomUUID(), role: 'bot', content: answer },
+        ])
+      }
     } catch {
       setError('Không gọi được LLM, vui lòng thử lại.')
     } finally {
-      setSending(false)
+      setStatus(null)
     }
   }
 
@@ -95,9 +106,9 @@ function ChatbotPage() {
         <MessageList messages={messages} />
 
         <div className="p-3">
-          {sending && (
+          {status !== null && (
             <p className="mx-auto mb-2 max-w-2xl text-sm text-slate-400 dark:text-slate-500">
-              Đang trả lời...
+              {status}
             </p>
           )}
           {error && (
@@ -116,7 +127,7 @@ function ChatbotPage() {
             <button
               type="button"
               onClick={handleSend}
-              disabled={sending || input.trim() === ''}
+              disabled={status !== null || input.trim() === ''}
               className="rounded-full bg-violet-600 px-5 py-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Gửi
