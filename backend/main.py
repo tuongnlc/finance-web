@@ -8,6 +8,7 @@ if _diag_dir not in _diag_sys.path:
 
 
 
+import asyncio
 import os
 import logging
 from contextlib import asynccontextmanager
@@ -28,6 +29,8 @@ from modules.ai_chatbot.router.conversation import (
 )
 from modules.ai_chatbot.router.message import router as ai_chatbot_message_router
 from modules.ai_chatbot.router.session import router as ai_chatbot_router
+from modules.llm.chat_agent.warm_up import warm_up_llm
+from modules.llm.router.chat import router as llm_chat_router
 from modules.market_news.router import router as market_news_router
 
 # --- Logging Setup ---
@@ -43,9 +46,11 @@ async def lifespan(app: FastAPI):
     """Warm-up kết nối/token một lần lúc boot để request đầu của user không chờ.
 
     Token Lakebase được lấy ngay khi start và tự làm mới ở thread nền, không phụ
-    thuộc vào việc user gửi tin nhắn.
+    thuộc vào việc user gửi tin nhắn. Tầng LLM (graph + authen MLflow + prompt)
+    cũng được warm sẵn; chạy trong thread riêng vì là lời gọi blocking.
     """
     await warm_up()
+    await asyncio.to_thread(warm_up_llm)
     start_token_refresh()
     try:
         yield
@@ -64,6 +69,7 @@ app.include_router(market_news_router)
 app.include_router(ai_chatbot_router)
 app.include_router(ai_chatbot_conversation_router)
 app.include_router(ai_chatbot_message_router)
+app.include_router(llm_chat_router)
 
 # --- Static Files Setup ---
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
