@@ -1,22 +1,22 @@
-// Response của API LLM (/api/llm/chat) — khớp ChatOutput/QueryUnderstandResult ở backend.
+// Event stream từ API LLM (/api/llm/chat) — mỗi dòng NDJSON là một event.
 
-export type QuestionType =
-  | 'news'
-  | 'economy_knowledge'
-  | 'business_financial'
-  | 'irrelevant'
-  | 'greeting'
-
-// Kết quả query understand do LLM trả về.
-export type QueryUnderstandResult = {
-  question_type: QuestionType
-  stocks_mention: string[]
-  person_mention: string[]
-  vietnamese_with_diacritics: string
+// Một bước của chat agent đang chạy.
+export type ChatStatusEvent = {
+  type: 'status'
+  step: string
+  message: string
 }
 
-// Payload trả về của endpoint chat.
-export type ChatOutput = {
-  answer: string | null
-  result: QueryUnderstandResult
+// Câu trả lời cuối cùng của chat agent.
+export type ChatFinalEvent = {
+  type: 'final'
+  answer: string
 }
+
+// Lỗi khi gọi LLM giữa chừng.
+export type ChatErrorEvent = {
+  type: 'error'
+  message: string
+}
+
+export type ChatEvent = ChatStatusEvent | ChatFinalEvent | ChatErrorEvent
