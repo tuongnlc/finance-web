@@ -10,3 +10,7 @@ env:
     value: databricks_postgres
   - name: PGPORT
     value: "5432"
+  - name: GCP_KEY
+    valueFrom: gcp_key
+  - name: DATABRICKS_TOKEN
+    valueFrom: databricks_token
