@@ -1,4 +1,4 @@
-"""API endpoint chat: bọc graph v2 (hiện chỉ chạy ``query_understand``)."""
+"""API endpoint chat: bọc graph v2 (phân loại -> tool tra cứu -> sinh câu trả lời)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/llm", tags=["llm-chat"])
 @router.post(
     "/chat",
     response_model=ChatOutput,
-    summary="Gửi câu hỏi và nhận kết quả query_understand",
+    summary="Gửi câu hỏi và nhận câu trả lời cuối từ chat agent",
 )
 def chat(payload: ChatInput) -> ChatOutput:
     """Chạy graph cho ``payload.question`` và trả về state cuối.
@@ -24,4 +24,5 @@ def chat(payload: ChatInput) -> ChatOutput:
     """
     graph = build_graph()
     state = run_graph(graph, payload.question)
-    return ChatOutput(answer=state.get("answer"), result=state["result"])
+    answer = state["answer"]
+    return ChatOutput(answer=answer)

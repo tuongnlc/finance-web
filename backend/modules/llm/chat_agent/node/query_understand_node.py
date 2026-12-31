@@ -40,7 +40,7 @@ def _get_query_understand_client() -> QueryUnderstandClient:
 
 
 @lru_cache(maxsize=1)
-def _get_prompt_template():
+def _load_query_understand_prompt_template():
     """Cache prompt template của query_understand.
 
     ``complete()`` không truyền ``prompt_template`` sẽ tự load lại từ MLflow
@@ -56,7 +56,7 @@ def query_understand(state: ChatState) -> dict[str, Any]:
         question=state["question"],
         model_name=QUERY_UNDERSTAND_MODEL,
         api_key=get_gcp_key(),
-        prompt_template=_get_prompt_template(),
+        prompt_template=_load_query_understand_prompt_template(),
     )
 
     # -> trả lời user ngay, không gọi tool/model.

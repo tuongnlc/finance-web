@@ -1,8 +1,9 @@
 # Warm-up tầng LLM / MLflow
 
 Tài liệu mô tả cơ chế **warm-up tầng LLM** trong `backend`: làm nóng sẵn
-**graph**, **xác thực MLflow** và **prompt từ Prompt Registry** ngay lúc app khởi
-động — để request đầu tiên của user không phải chờ "cold path".
+**graph**, **xác thực MLflow** và **các prompt từ Prompt Registry**
+(`query_understand` + `final_answer`) ngay lúc app khởi động — để request đầu
+tiên của user không phải chờ "cold path".
 
 > Cập nhật lần cuối: 2026-12-31
 >
@@ -21,7 +22,9 @@ lần dùng đầu tiên. Nếu không warm, tất cả dồn vào **request đ�
    `MLFLOW_TRACKING_URI` / `MLFLOW_REGISTRY_URI` (nạp **config/auth của MLflow +
    Databricks SDK**).
 3. `MlflowClient().get_prompt_version_by_alias(...)` — **xác thực MLflow** + một
-   vòng mạng lên **Prompt Registry** để tải prompt template.
+   vòng mạng lên **Prompt Registry** để tải prompt template `query_understand`.
+4. Prompt `final_answer` của node `generate_answer` — cũng tải từ Prompt Registry
+   (qua `PromptRegister`), nên cũng phát sinh authen MLflow + một vòng mạng.
 
 Hệ quả: **tin nhắn đầu tiên bị chậm rõ rệt** (đặc biệt phần authen MLflow), các
 request sau mới nhanh vì đã tái dùng cache. Warm-up dời các chi phí này từ
@@ -43,27 +46,34 @@ bước:
 | Bước | Việc xảy ra |
 | ---- | ----------- |
 | 1 | `build_graph()` → dựng + compile graph, cache lại qua `lru_cache` → request đầu không phải dựng lại |
-| 2 | `_get_prompt_template()` → khởi tạo `QueryUnderstandClient` → `PromptRegister.__init__()` đặt tracking/registry URI của MLflow |
-| 3 | `load_prompt_template()` → tạo `MlflowClient` → **xác thực MLflow** + tải prompt version theo alias `production` từ **Prompt Registry** |
-| 4 | Template được cache lại (`lru_cache` của node) → request đầu không gọi lại mạng |
-| 5 | Log: `Warm-up LLM xong (graph + MLflow + prompt sẵn sàng).` |
+| 2 | `_load_query_understand_prompt_template()` → khởi tạo `QueryUnderstandClient` → `PromptRegister.__init__()` đặt tracking/registry URI của MLflow |
+| 3 | `load_prompt_template()` → tạo `MlflowClient` → **xác thực MLflow** + tải prompt `query_understand` theo alias `production` từ **Prompt Registry** |
+| 4 | `_load_final_answer_prompt_template()` → dùng `PromptRegister` tải prompt `final_answer` từ Prompt Registry (MLflow đã authen ở bước 3) |
+| 5 | Template được cache lại (`lru_cache` của mỗi node) → request đầu không gọi lại mạng |
+| 6 | Log: `Warm-up LLM xong (graph + MLflow + prompt sẵn sàng).` |
 
-### 2.1 Vì sao gọi `_get_prompt_template()` của node
+### 2.1 Vì sao gọi helper `lru_cache` của chính node
 
-`warm_up_llm()` **cố tình** import và gọi helper `lru_cache` **của chính node**
-([query_understand_node.py](../../../backend/modules/llm/chat_agent/node/query_understand_node.py))
-chứ không tự tạo `QueryUnderstandClient` mới:
+`warm_up_llm()` **cố tình** import và gọi helper `lru_cache` **của chính node**,
+chứ không tự tạo `QueryUnderstandClient` mới hay tự load prompt mới:
+
+- [query_understand_node.py](../../../backend/modules/llm/chat_agent/node/query_understand_node.py)
+  → `_load_query_understand_prompt_template`
+- [generate_answer_node.py](../../../backend/modules/llm/chat_agent/node/generate_answer_node.py)
+  → `_load_final_answer_prompt_template`
 
 ```python
 @lru_cache(maxsize=1)
 def _get_query_understand_client() -> QueryUnderstandClient: ...
 @lru_cache(maxsize=1)
-def _get_prompt_template(): ...
+def _load_query_understand_prompt_template(): ...
+@lru_cache(maxsize=1)
+def _load_final_answer_prompt_template(): ...
 ```
 
-Cache này gắn với **module node**. Nếu warm bằng một client mới, cache của node
-**vẫn rỗng** → request đầu vẫn phải khởi tạo + gọi MLflow lại. Gọi đúng helper
-của node mới "làm nóng" đúng cache mà lúc chạy thật sẽ dùng.
+Cache này gắn với **module node**. Nếu warm bằng một client/lời gọi mới, cache
+của node **vẫn rỗng** → request đầu vẫn phải khởi tạo + gọi MLflow lại. Gọi đúng
+helper của node mới "làm nóng" đúng cache mà lúc chạy thật sẽ dùng.
 
 ### 2.2 Xác thực MLflow xảy ra ở đâu
 

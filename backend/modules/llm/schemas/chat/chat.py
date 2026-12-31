@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from ..query_understand import QueryUnderstandResult
-
 
 class ChatInput(BaseModel):
     """Payload user gửi lên."""
@@ -16,9 +14,8 @@ class ChatInput(BaseModel):
 class ChatOutput(BaseModel):
     """Payload trả về.
 
-    Tạm thời dùng thẳng kết quả ``query_understand``; sẽ thay bằng output cuối
-    (câu trả lời + metadata ổn định) khi các node sau hoàn thiện.
+    ``answer`` là câu trả lời cuối cho user (do node ``generate_answer`` sinh ra,
+    hoặc câu trả lời ngay với ``irrelevant``/``greeting``).
     """
 
     answer: str | None = None
-    result: QueryUnderstandResult
