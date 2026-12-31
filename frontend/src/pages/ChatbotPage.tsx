@@ -1,12 +1,8 @@
 import { useState, type KeyboardEvent } from 'react'
 import MessageList from '../components/chatbot/MessageList'
 import { createConversation, createMessage, createSession } from '../api/chatbot'
+import { sendChat } from '../api/llm'
 import type { ChatMessage } from '../types/chatbot/ui_messages'
-
-// Trả lời mặc định (mock) cho tới khi nối API thật.
-function getDefaultReply(userText: string): string {
-  return `Mình đã nhận: "${userText}". Phần AI response sẽ được nâng cấp sớm thôi`
-}
 
 function ChatbotPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]) // set state cho tin nhắn chat
@@ -21,20 +17,19 @@ function ChatbotPage() {
     const text = input.trim()
     if (!text || sending) return
 
-    // Optimistic: hiện tin nhắn ngay, không chờ API.
+    // Optimistic: hiện tin nhắn của user ngay, không chờ API.
     setMessages((prev) => [
       ...prev,
       { id: crypto.randomUUID(), role: 'user', content: text },
-      { id: crypto.randomUUID(), role: 'bot', content: getDefaultReply(text) },
     ])
     setInput('') // reset input sau khi gửi
     setSending(true)
     setError(null)
 
-    try {
-      // Tin đầu tiên: tạo conversation rồi session qua backend (chỉ một lần/phiên).
-      let currentConversationId = conversationId
-      if (sessionId === null) {
+    // Tin đầu tiên: tạo conversation rồi session qua backend (chỉ một lần/phiên).
+    let currentConversationId = conversationId
+    if (sessionId === null) {
+      try {
         const conversation = await createConversation({ id: crypto.randomUUID() })
         const session = await createSession({
           id: crypto.randomUUID(),
@@ -43,24 +38,40 @@ function ChatbotPage() {
         currentConversationId = conversation.id
         setConversationId(conversation.id)
         setSessionId(session.id)
-      }
-
-      // Không có conversation_id thì không lưu được tin nhắn.
-      if (currentConversationId === null) return
-
-      // Chỉ lưu tin nhắn của user xuống DB, bỏ qua reply bot.
-      try {
-        await createMessage({
-          id: crypto.randomUUID(),
-          conversation_id: currentConversationId,
-          content: text,
-        })
       } catch {
-        // Message vẫn hiển thị trên UI (optimistic), chỉ báo lỗi lưu.
-        setError('Không lưu được tin nhắn, vui lòng thử lại.')
+        setError('Không tạo được phiên chat, vui lòng thử lại.')
+        setSending(false)
+        return
       }
+    }
+
+    // Ghi message xuống DB song song với việc gọi LLM (không chặn nhau).
+    const savedMessage =
+      currentConversationId === null
+        ? Promise.resolve()
+        : createMessage({
+            id: crypto.randomUUID(),
+            conversation_id: currentConversationId,
+            content: text,
+          })
+    // Lỗi lưu DB chỉ báo, không ảnh hưởng tới câu trả lời của LLM.
+    savedMessage.catch(() =>
+      setError('Không lưu được tin nhắn, vui lòng thử lại.'),
+    )
+
+    // Gọi LLM và show kết quả (str(json)) ra UI.
+    try {
+      const reply = await sendChat({ question: text })
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: 'bot',
+          content: JSON.stringify(reply, null, 2),
+        },
+      ])
     } catch {
-      setError('Không tạo được phiên chat, vui lòng thử lại.')
+      setError('Không gọi được LLM, vui lòng thử lại.')
     } finally {
       setSending(false)
     }
@@ -84,6 +95,11 @@ function ChatbotPage() {
         <MessageList messages={messages} />
 
         <div className="p-3">
+          {sending && (
+            <p className="mx-auto mb-2 max-w-2xl text-sm text-slate-400 dark:text-slate-500">
+              Đang trả lời...
+            </p>
+          )}
           {error && (
             <p className="mx-auto mb-2 max-w-2xl text-sm text-red-600 dark:text-red-400">
               {error}
