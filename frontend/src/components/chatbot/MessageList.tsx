@@ -16,8 +16,9 @@ function MessageList({ messages }: MessageListProps) {
 
   if (messages.length === 0) {
     return (
-      <div className="mb-6 text-center">
-        <p className="text-3xl text-slate-200">
+      // Đẩy lời chào lên trên ô nhập đang nằm giữa màn hình.
+      <div className="-translate-y-36 text-center">
+        <p className="text-xl text-slate-200">
           Chúng ta nên bắt đầu từ đâu nhỉ?
         </p>
       </div>
@@ -25,7 +26,12 @@ function MessageList({ messages }: MessageListProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+    // `min-h-0` bắt buộc: flex item mặc định `min-height:auto` nên sẽ giãn theo nội
+    // dung thay vì cuộn, khiến chữ cuối bị cắt và không kéo tới đọc được.
+    // `pb-20` chừa đệm đáy ~ chiều cao viên thuốc để dòng cuối cuộn lên trên nó.
+    // Ẩn thanh cuộn (`scrollbar-width` cho Firefox, `::-webkit-scrollbar` cho Chrome/Safari)
+    // nhưng vẫn cuộn được — giống Gemini.
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pb-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {messages.map((message) => (
         <MessageBubble
           key={message.id}
