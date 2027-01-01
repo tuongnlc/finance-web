@@ -7,7 +7,7 @@ const NAV_ITEMS = [
 
 function Navbar() {
   return (
-    <nav className="flex h-14 items-center gap-6 border-b border-slate-200 bg-white px-6 dark:border-slate-700 dark:bg-slate-900">
+    <nav className="flex h-14 items-center justify-end gap-6 bg-transparent px-6">
       {NAV_ITEMS.map((item) => (
         <NavLink
           key={item.to}
